@@ -21,6 +21,7 @@ import {
     GetCurrentTrialsWeek,
     HUNT_TABLE_FILES,
     LoadHuntTables,
+    ParseTrialsFeaturedWeek,
     ParseTrialsRotationMinutes,
     TransformExpectedPlayerArgs
 } from "../../../shared/hunt-manifest";
@@ -140,6 +141,33 @@ test("TRIALS_ROTATION_MINUTES: the default is one week; an invalid value warns a
     assert.equal(ParseTrialsRotationMinutes("soon", Quiet.log), 7 * 24 * 60);
     assert.equal(Quiet.warnings.length, 3);
     assert.match(Quiet.warnings[0], /invalid TRIALS_ROTATION_MINUTES='0'; using 10080/);
+});
+
+test("TRIALS_FEATURED_WEEK: a week 1..181 replaces the rotation; blank or invalid follows it", () => {
+    const Quiet = Capture();
+    assert.equal(ParseTrialsFeaturedWeek(undefined, Quiet.log), 0);
+    assert.equal(ParseTrialsFeaturedWeek("", Quiet.log), 0);
+    assert.equal(ParseTrialsFeaturedWeek(" 42 ", Quiet.log), 42);
+    assert.equal(ParseTrialsFeaturedWeek("181", Quiet.log), 181);
+    assert.deepEqual(Quiet.warnings, []);
+    assert.equal(ParseTrialsFeaturedWeek("0", Quiet.log), 0);
+    assert.equal(ParseTrialsFeaturedWeek("182", Quiet.log), 0);
+    assert.equal(ParseTrialsFeaturedWeek("4.5", Quiet.log), 0);
+    assert.equal(ParseTrialsFeaturedWeek("rezakiri", Quiet.log), 0);
+    assert.equal(Quiet.warnings.length, 4);
+    assert.match(Quiet.warnings[0], /invalid TRIALS_FEATURED_WEEK='0'/);
+
+    assert.equal(GetCurrentTrialsWeek(0, undefined, 42), "042");
+    assert.equal(GetCurrentTrialsWeek(WEEK_MS * 57, undefined, 7), "007", "every bucket features the fixed week");
+    assert.equal(GetCurrentTrialsWeek(WEEK_MS, undefined, 0), "002", "0 follows the rotation");
+});
+
+test("a fixed trials week picks that row whatever the clock says", () => {
+    const Fixed = CreateHuntResolver({ tables: Tables(), randomInt: (min: number) => min, now: () => 0, trialsFeaturedWeek: 2 });
+    assert.equal(Fixed.trialsFeaturedWeek, 2);
+    assert.equal(Fixed.MatchmakerHuntIdFor("Trials_Hunt"), "Arena_MatchmakerHunt_Easy_002", "bucket 0 would be week 001");
+    const Rotating = CreateHuntResolver({ tables: Tables(), randomInt: (min: number) => min, now: () => 0, trialsFeaturedWeek: 0 });
+    assert.equal(Rotating.MatchmakerHuntIdFor("Trials_Hunt"), "Arena_MatchmakerHunt_Easy_001");
 });
 
 test("expected-player strings are uid:hunt pairs joined by commas", () => {

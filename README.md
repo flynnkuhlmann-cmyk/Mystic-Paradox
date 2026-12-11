@@ -169,6 +169,7 @@ Run Mystic Paradox for yourself and your friends, from source. These steps are f
 | 🏠 [Self-hosting](docs/SELF_HOSTING.md) | Full deployment: prerequisites, configuration helper, ports, validation, troubleshooting |
 | 🧩 [Generating the SDK](docs/GENERATING_SDK.md) | Dumping the Unreal SDK with Dumper-7 and building the C++ projects |
 | 📦 [Generating game data](docs/GENERATING_GAME_DATA.md) | Exporting the catalogue and tables from your install |
+| ⚔️ [A private server for Trials](docs/TRIALS_SERVER.md) | Fix the featured trial or speed up the rotation, give your group endgame gear, reset the Trials leaderboards |
 | 🔭 [1.14.7 port](docs/DAUNTLESS_1_14_7_PORT.md) | How the final game release was ported, and what changed along the way |
 | ❓ [FAQ](docs/FAQ.md) | Common questions, support and contact |
 | ⚖️ [Scope and legal](docs/SCOPE_AND_LEGAL.md) | What isn't included, responsible use, license details |

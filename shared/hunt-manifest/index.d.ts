@@ -46,6 +46,8 @@ export interface HuntResolverOptions {
     tables: HuntTables;
     log?: HuntLogger;
     trialsRotationMinutes?: number;
+    /** A fixed trials row 1..181 (ParseTrialsFeaturedWeek), 0 = rotate. Defaults to TRIALS_FEATURED_WEEK. */
+    trialsFeaturedWeek?: number;
     now?: () => number;
     randomInt?: (min: number, max: number) => number;
     onMissingHunt?: (playerHuntId: string) => void;
@@ -54,6 +56,7 @@ export interface HuntResolverOptions {
 export interface HuntResolver {
     readonly tables: HuntTables;
     readonly trialsRotationMinutes: number;
+    readonly trialsFeaturedWeek: number;
     FindMatchmakerRow(matchmakerHuntId: string): Record<string, any> | undefined;
     ResolveTagRoutedMatchmakerHuntIds(playerHuntId: string, row: Record<string, any> | undefined): string[];
     MatchmakerHuntIdFor(playerHuntId: string): string;
@@ -74,6 +77,9 @@ export const TRIALS_ROTATION_ROW_COUNT: number;
 export function LoadHuntTables(dataDir: string): HuntTables;
 export function CreateHuntResolver(options: HuntResolverOptions): HuntResolver;
 export function ParseTrialsRotationMinutes(value: string | undefined, log?: HuntLogger): number;
-export function GetCurrentTrialsWeek(nowMs: number, rotationMinutes?: number): string;
+/** TRIALS_FEATURED_WEEK: a fixed trials row 1..181, or 0 to follow the rotation (blank, unset or invalid). */
+export function ParseTrialsFeaturedWeek(value: string | undefined, log?: HuntLogger): number;
+/** The featured trials row ("001".."181"); featuredWeek (default: TRIALS_FEATURED_WEEK) replaces the rotation when 1..181. */
+export function GetCurrentTrialsWeek(nowMs: number, rotationMinutes?: number, featuredWeek?: number): string;
 export function TransformExpectedPlayerArgs(expectedPlayers: ExpectedPlayer[]): string;
 export function EvaluateTagQuery(query: any, rowTags: string[]): boolean;

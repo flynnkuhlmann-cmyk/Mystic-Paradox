@@ -22438,6 +22438,24 @@ static int TrialsLaunchWeekOverride() {
         ? static_cast<int>(Parsed) : 0;
 }
 
+// TRIALS_FEATURED_WEEK (1..181) fixes the featured trial on a private server: the Backend and the Director's hunt
+// manifest launch only that row (shared/hunt-manifest GetCurrentTrialsWeek), and the hub schedules only that row
+// (PatchArenaScheduleForCurrentTime). Blank, unset or invalid = 0, follow the rotation.
+static int TrialsFeaturedWeek() {
+    static int Cached = -1;
+    if (Cached >= 0) return Cached;
+    Cached = 0;
+    char Value[16] = {};
+    DWORD n = GetEnvironmentVariableA("TRIALS_FEATURED_WEEK", Value, static_cast<DWORD>(sizeof(Value)));
+    if (n == 0 || n >= sizeof(Value)) return Cached;
+    char* End = nullptr;
+    long Parsed = std::strtol(Value, &End, 10);
+    if (End != Value && *End == '\0' && Parsed >= 1 && Parsed <= kTrialsRotationRowCount) {
+        Cached = static_cast<int>(Parsed);
+    }
+    return Cached;
+}
+
 static bool TryParseTrialsScheduleWeek(const std::string& RowName, int& WeekOut) {
     static const std::string Prefix = "Scheduled_Arena_Hunt_";
     if (RowName.size() != Prefix.size() + 3 || RowName.compare(0, Prefix.size(), Prefix) != 0) return false;
@@ -22508,6 +22526,25 @@ static void PatchArenaScheduleForCurrentTime(void* tablesArr) {
                 ? "[TrialsSchedule] Initialize: launch-pinned row='" + TrialsScheduleRowName(LaunchWeek)
                     + "' duration=7d table=" + tname
                 : "[TrialsSchedule] Initialize: launch-pinned row missing '" + TrialsScheduleRowName(LaunchWeek)
+                    + "' table=" + tname);
+            continue;
+        }
+
+        const int FeaturedWeek = TrialsFeaturedWeek();
+        if (FeaturedWeek > 0) {
+            // A private server fixed one trial: only that row is scheduled, for a native week from now (the HUD's own
+            // length; the other rows keep their original, long-past windows and stay inactive). A hub running longer than
+            // a week stops offering Trials until it restarts, so restart hubs at least weekly with a fixed trial.
+            uint8_t* target = Rows[FeaturedWeek];
+            if (target) {
+                const int64_t NewStart = realNow - kTicksPerHour;
+                *reinterpret_cast<int64_t*>(target + 0x20) = NewStart;
+                *reinterpret_cast<int64_t*>(target + 0x28) = NewStart + kNativeArenaWeek;
+            }
+            MpLog(target
+                ? "[TrialsSchedule] Initialize: TRIALS_FEATURED_WEEK row='" + TrialsScheduleRowName(FeaturedWeek)
+                    + "' duration=7d table=" + tname
+                : "[TrialsSchedule] Initialize: TRIALS_FEATURED_WEEK row missing '" + TrialsScheduleRowName(FeaturedWeek)
                     + "' table=" + tname);
             continue;
         }

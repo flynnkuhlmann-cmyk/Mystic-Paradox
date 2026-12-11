@@ -21,7 +21,7 @@ import { kill } from "node:process";
 import { logger } from "../logger";
 import { gameDataDir } from "../gameData/loader";
 // [2026-10-14 M1] The hunt lookup and its tables live in shared/hunt-manifest (the Metagame resolves manifests with the same code).
-import { CreateHuntResolver, LoadHuntTables, ParseTrialsRotationMinutes, TransformExpectedPlayerArgs } from "../../../shared/hunt-manifest";
+import { CreateHuntResolver, LoadHuntTables, ParseTrialsFeaturedWeek, ParseTrialsRotationMinutes, TransformExpectedPlayerArgs } from "../../../shared/hunt-manifest";
 import { PortPool } from "./portPool";
 import { CreateSerialGate, HubSupervisor, HubLogLevel, HubSwitchOn } from "./hubSupervisor";
 
@@ -736,6 +736,8 @@ export const HuntResolver = CreateHuntResolver({
     tables: HuntTables,
     log: logger,
     trialsRotationMinutes: ParseTrialsRotationMinutes(process.env.TRIALS_ROTATION_MINUTES, logger),
+    // TRIALS_FEATURED_WEEK fixes the featured trial (1..181); the spawned servers inherit it with the rest of the environment.
+    trialsFeaturedWeek: ParseTrialsFeaturedWeek(process.env.TRIALS_FEATURED_WEEK, logger),
     onMissingHunt: RecordMissingHuntRequest
 });
 

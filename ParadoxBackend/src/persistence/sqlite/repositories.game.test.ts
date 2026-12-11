@@ -367,3 +367,27 @@ test("timed entitlements: the store grant adds time per purchase and keeps perma
     assert.ok(Club.activatedDate && IsEntitlementActive(Club));
     assert.equal(Held.find((Entry) => Entry.name === "season43_premium")?.activatedDate, null);
 });
+
+test("trials runs: deleteRuns wipes the named rows' boards, or every board", async () => {
+    const { repos } = Realm("trials-reset");
+    const Run = (runKey: string, userId: string, trialRow: string, completionMs: number) => ({
+        runKey, userId, trialRow, reportedTrialId: trialRow, difficulty: 2, completionMs, objectivesCompleted: 0, weapon: 1,
+        playerRoleId: "", partySize: 1, sessionId: "s", at: NOW
+    });
+    const Hard = "Arena_MatchmakerHunt_Hard_042";
+    const Elite = "Arena_MatchmakerHunt_Elite_042";
+    const Other = "Arena_MatchmakerHunt_Hard_043";
+    assert.equal(await repos.trialsRuns.insertIfAbsent(Run("r1", "a", Hard, 100)), true);
+    assert.equal(await repos.trialsRuns.insertIfAbsent(Run("r2", "b", Hard, 90)), true);
+    assert.equal(await repos.trialsRuns.insertIfAbsent(Run("r3", "a", Elite, 80)), true);
+    assert.equal(await repos.trialsRuns.insertIfAbsent(Run("r4", "a", Other, 70)), true);
+
+    assert.equal(await repos.trialsRuns.deleteRuns([]), 0, "no rows named: nothing deleted");
+    assert.equal(await repos.trialsRuns.deleteRuns([Hard, Elite]), 3);
+    assert.deepEqual(await repos.trialsRuns.listTrial(Hard, 10), []);
+    assert.deepEqual(await repos.trialsRuns.listTrial(Elite, 10), []);
+    assert.equal((await repos.trialsRuns.listTrial(Other, 10)).length, 1, "another row's board is kept");
+    assert.equal(await repos.trialsRuns.insertIfAbsent(Run("r1", "a", Hard, 100)), true, "a deleted run can be reported again");
+    assert.equal(await repos.trialsRuns.deleteRuns(), 2);
+    assert.deepEqual(await repos.trialsRuns.listTrial(Other, 10), []);
+});

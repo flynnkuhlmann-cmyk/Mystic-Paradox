@@ -26,4 +26,11 @@ export class SqliteTrialsRunRepository implements TrialsRunRepository {
             .find(c, "trialRow = ?", [trialRow], { orderBy: "completionMs ASC, at ASC", limit: Math.max(0, Math.floor(limit)) })
             .map(MapTrialsRunDocument));
     }
+
+    async deleteRuns(trialRows?: readonly string[]): Promise<number> {
+        if (trialRows !== undefined && trialRows.length === 0) return 0;
+        return this.db.write(undefined, (c) => trialRows === undefined
+            ? Tables.trialsRuns.delete(c, "")
+            : Tables.trialsRuns.delete(c, `trialRow IN (${trialRows.map(() => "?").join(", ")})`, [...trialRows]));
+    }
 }

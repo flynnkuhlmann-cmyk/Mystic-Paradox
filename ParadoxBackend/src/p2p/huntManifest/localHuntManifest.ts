@@ -13,7 +13,7 @@
 
 import path from "node:path";
 
-import { CreateHuntResolver, LoadHuntTables, ParseTrialsRotationMinutes } from "../../../../shared/hunt-manifest";
+import { CreateHuntResolver, LoadHuntTables, ParseTrialsFeaturedWeek, ParseTrialsRotationMinutes } from "../../../../shared/hunt-manifest";
 import type { HuntResolver } from "../../../../shared/hunt-manifest";
 import { ResolvePlayerHostedManifest } from "../../../../shared/hunt-manifest/p2p/completionMode";
 import { logger } from "../../logger";
@@ -54,7 +54,8 @@ const SeenMissingHunts = new Set<string>();
 export function LocalHuntResolver(environment: NodeJS.ProcessEnv = process.env): HuntResolver {
     const DataDir = HuntDataDir(environment);
     const RawRotation = environment.TRIALS_ROTATION_MINUTES ?? "";
-    const Key = `${DataDir}|${RawRotation}`;
+    const RawFeaturedWeek = environment.TRIALS_FEATURED_WEEK ?? "";
+    const Key = `${DataDir}|${RawRotation}|${RawFeaturedWeek}`;
     if (CachedResolver?.key !== Key) {
         CachedResolver = {
             key: Key,
@@ -62,6 +63,7 @@ export function LocalHuntResolver(environment: NodeJS.ProcessEnv = process.env):
                 tables: LoadHuntTables(DataDir),
                 log: logger,
                 trialsRotationMinutes: ParseTrialsRotationMinutes(environment.TRIALS_ROTATION_MINUTES, logger),
+                trialsFeaturedWeek: ParseTrialsFeaturedWeek(environment.TRIALS_FEATURED_WEEK, logger),
                 onMissingHunt: (PlayerHuntId) => {
                     // The client retries a hunt it cannot start, so the first sighting is the line that matters.
                     if (SeenMissingHunts.has(PlayerHuntId) || SeenMissingHunts.size >= MAX_RECORDED_MISSING_HUNTS) return;

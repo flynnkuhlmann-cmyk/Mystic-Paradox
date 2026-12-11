@@ -35,4 +35,10 @@ export class MongoTrialsRunRepository implements TrialsRunRepository {
             .toArray();
         return Docs.map(MapTrialsRunDocument);
     }
+
+    async deleteRuns(trialRows?: readonly string[]): Promise<number> {
+        const Db = await GetMongoDb();
+        const Filter = trialRows === undefined ? {} : { trialRow: { $in: [...trialRows] } };
+        return (await Db.collection(Collections.TrialsRuns).deleteMany(Filter)).deletedCount;
+    }
 }

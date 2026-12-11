@@ -15,4 +15,7 @@ export interface TrialsRunRepository {
 
     /** One weekly row's records, fastest first (completionMs asc, then at asc), at most `limit`. */
     listTrial(trialRow: string, limit: number): Promise<TrialsRunRecord[]>;
+
+    /** Deletes the records of the given weekly rows (every record when `trialRows` is undefined); the number deleted. */
+    deleteRuns(trialRows?: readonly string[]): Promise<number>;
 }

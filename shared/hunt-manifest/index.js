@@ -76,8 +76,29 @@ function ParseTrialsRotationMinutes(value, log = NO_LOG) {
     return Parsed;
 }
 
-/** The three-digit trials row featured in the UTC bucket that contains nowMs (the DLL uses the same formula). */
-function GetCurrentTrialsWeek(nowMs, rotationMinutes = DEFAULT_TRIALS_ROTATION_MINUTES) {
+/**
+ * The trials row a server owner fixed with TRIALS_FEATURED_WEEK (1..181), or 0 to follow the rotation. Blank or unset = 0; an
+ * invalid value warns and uses 0. The runtime (ParadoxRuntime/dllmain.cpp) reads the same variable for the hub's schedule.
+ */
+function ParseTrialsFeaturedWeek(value, log = NO_LOG) {
+    if (value === undefined || value === null || String(value).trim() === "") return 0;
+    const Parsed = Number(String(value).trim());
+    if (!Number.isSafeInteger(Parsed) || Parsed < 1 || Parsed > TRIALS_ROTATION_ROW_COUNT) {
+        log.warn(`[TrialsRotation] invalid TRIALS_FEATURED_WEEK='${value}'; expected 1..${TRIALS_ROTATION_ROW_COUNT}; following the rotation`);
+        return 0;
+    }
+    return Parsed;
+}
+
+/**
+ * The three-digit trials row featured in the UTC bucket that contains nowMs (the DLL uses the same formula). A featured week
+ * (TRIALS_FEATURED_WEEK, read from the environment unless given) replaces the rotation: every bucket features that row.
+ */
+function GetCurrentTrialsWeek(nowMs, rotationMinutes = DEFAULT_TRIALS_ROTATION_MINUTES,
+    featuredWeek = ParseTrialsFeaturedWeek(process.env.TRIALS_FEATURED_WEEK)) {
+    if (Number.isSafeInteger(featuredWeek) && featuredWeek >= 1 && featuredWeek <= TRIALS_ROTATION_ROW_COUNT) {
+        return String(featuredWeek).padStart(3, "0");
+    }
     const Bucket = Math.floor(nowMs / (rotationMinutes * 60_000));
     return String((Bucket % TRIALS_ROTATION_ROW_COUNT) + 1).padStart(3, "0");
 }
@@ -192,6 +213,7 @@ function OwnRow(Rows, Key) {
  *   tables                  the object LoadHuntTables returns (or the same shape built in memory)
  *   log                     { info, warn, error }; defaults to silent
  *   trialsRotationMinutes   the rotation interval (ParseTrialsRotationMinutes); defaults to 7 days
+ *   trialsFeaturedWeek      a fixed trials row 1..181 (ParseTrialsFeaturedWeek), 0 = rotate; defaults to TRIALS_FEATURED_WEEK
  *   now                     () => epoch ms; defaults to Date.now
  *   randomInt               (min, max) => integer in [min, max); defaults to crypto.randomInt
  *   onMissingHunt           (playerHuntId) => void, called once per request for an absent player hunt row
@@ -200,6 +222,7 @@ function CreateHuntResolver(options) {
     const Tables = options.tables;
     let Log = options.log ?? NO_LOG;
     const TrialsRotationMinutes = options.trialsRotationMinutes ?? DEFAULT_TRIALS_ROTATION_MINUTES;
+    const TrialsFeaturedWeek = options.trialsFeaturedWeek ?? ParseTrialsFeaturedWeek(process.env.TRIALS_FEATURED_WEEK, Log);
     const Now = options.now ?? (() => Date.now());
     const RandomInt = options.randomInt ?? ((Min, Max) => crypto.randomInt(Min, Max));
     const OnMissingHunt = options.onMissingHunt ?? (() => {});
@@ -294,11 +317,12 @@ function CreateHuntResolver(options) {
                 /^Arena_MatchmakerHunt_(?:Easy|Hard|Elite)_\d{3}$/.test(Id)
             );
             if (ArenaCandidates.length > 0) {
-                const Week = GetCurrentTrialsWeek(Now(), TrialsRotationMinutes);
+                const Week = GetCurrentTrialsWeek(Now(), TrialsRotationMinutes, TrialsFeaturedWeek);
                 const Pinned = ArenaCandidates.filter((Id) => Id.endsWith(`_${Week}`));
                 if (Pinned.length > 0) {
                     const Chosen = Pinned[RandomInt(0, Pinned.length)];
-                    Log.info(`[TrialsRotation] interval=${TrialsRotationMinutes}m featured=_${Week} -> ${Chosen}`);
+                    Log.info(`[TrialsRotation] ${TrialsFeaturedWeek > 0 ? "fixed by TRIALS_FEATURED_WEEK" : `interval=${TrialsRotationMinutes}m`}`
+                        + ` featured=_${Week} -> ${Chosen}`);
                     return Chosen;
                 }
                 Log.warn(`[TrialsRotation] no arena row matched featured week _${Week}; falling back to a numbered arena candidate`);
@@ -381,6 +405,7 @@ function CreateHuntResolver(options) {
     return {
         tables: Tables,
         trialsRotationMinutes: TrialsRotationMinutes,
+        trialsFeaturedWeek: TrialsFeaturedWeek,
         FindMatchmakerRow,
         ResolveTagRoutedMatchmakerHuntIds,
         MatchmakerHuntIdFor,
@@ -398,6 +423,7 @@ module.exports = {
     LoadHuntTables,
     CreateHuntResolver,
     ParseTrialsRotationMinutes,
+    ParseTrialsFeaturedWeek,
     GetCurrentTrialsWeek,
     TransformExpectedPlayerArgs,
     EvaluateTagQuery

@@ -49,6 +49,8 @@
     "test:realm-hub-mongo": "node --import tsx --test --test-concurrency=1 src/p2p/persistence/mongo/realmHubMongo.integration.test.ts src/p2p/realm/realmHubMongoFlow.integration.test.ts",
     "test:p2p-bridge-interop": "node scripts/p2p/test_bridge_ticket_interop.mjs ../SteamBridge/build/Release/MysticSteamBridge.exe",
     "admin:bootstrap": "tsx --env-file=.env scripts/bootstrap_admin.ts",
+    "trials:max-gear": "tsx --env-file=.env scripts/trials_max_gear.ts",
+    "trials:reset-leaderboards": "tsx --env-file=.env scripts/trials_reset_leaderboards.ts",
     "account:process-deletions": "tsx --env-file=.env scripts/process_account_deletions.ts",
     "logs:purge-uploaded": "tsx --env-file=.env scripts/purge_uploaded_logs.ts",
     "approval:migrate": "tsx --env-file=.env scripts/migrate_launcher_approval.ts",
